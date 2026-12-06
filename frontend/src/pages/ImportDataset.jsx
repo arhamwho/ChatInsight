@@ -94,7 +94,7 @@ export default function ImportDataset() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Upload CSV feedback. Invalid and duplicate rows are cleaned before analysis." />
+      <PageHeader description="Upload almost any feedback CSV — columns are auto-detected (reviews, comments, chats, and more)." />
 
       <div
         onDragOver={(e) => e.preventDefault()}
@@ -103,7 +103,9 @@ export default function ImportDataset() {
       >
         <Upload className="h-10 w-10 text-brand-600" />
         <p className="mt-3 text-sm font-medium text-slate-800">Drag and drop a CSV file, or browse</p>
-        <p className="mt-1 text-xs text-slate-500">Columns: feedbackId, feedbackText, date, channel</p>
+        <p className="mt-1 max-w-md text-xs text-slate-500">
+          Auto-maps common headers like Review Text, Comment, Message, Date, Channel. Missing channel defaults to Website Reviews.
+        </p>
         <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={onFileChange} />
         <Button className="mt-4" variant="secondary" onClick={() => inputRef.current?.click()}>
           Choose file
@@ -163,7 +165,10 @@ export default function ImportDataset() {
       ) : null}
 
       <Card>
-        <CardHeader title="Sample CSV format" />
+        <CardHeader
+          title="Supported formats"
+          description="Ideal headers below — or use Amazon-style Review Title / Review Text / Review Date."
+        />
         <pre className="overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">{SAMPLE_CSV}</pre>
       </Card>
     </div>
