@@ -16,7 +16,26 @@ const app = express()
 const PORT = process.env.PORT || 5001
 
 app.use(helmet())
-app.use(cors())
+
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow non-browser clients and local tools (no Origin header).
+      if (!origin) return callback(null, true)
+      if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true)
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`))
+    },
+    credentials: true,
+  }),
+)
+
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'))
 app.use(express.json({ limit: '2mb' }))
 
@@ -54,8 +73,8 @@ async function maybeSeed() {
 async function start() {
   await connectDB()
   await maybeSeed()
-  app.listen(PORT, () => {
-    logger.info(`ChatInsight API listening on http://localhost:${PORT}`)
+  app.listen(PORT, '0.0.0.0', () => {
+    logger.info(`ChatInsight API listening on port ${PORT}`)
   })
 }
 

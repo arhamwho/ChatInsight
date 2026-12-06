@@ -44,7 +44,6 @@ export default function Overview() {
   const [channels, setChannels] = useState(null)
   const [topTopics, setTopTopics] = useState([])
   const [recent, setRecent] = useState([])
-  const [sourceMix, setSourceMix] = useState({ demo: 0, gemini: 0 })
   const [insightLoading, setInsightLoading] = useState(false)
   const [insightError, setInsightError] = useState(null)
   const [insights, setInsights] = useState(null)
@@ -68,10 +67,6 @@ export default function Overview() {
       setChannels(ch.channels || {})
       setTopTopics(tp.topTopics || [])
       setRecent(list.data || [])
-
-      const demo = ov?.sourceBreakdown?.demo ?? 0
-      const gemini = ov?.sourceBreakdown?.gemini ?? 0
-      setSourceMix({ demo, gemini })
 
       const end = ov?.dateRange?.to ? new Date(ov.dateRange.to) : new Date()
       const curStart = new Date(end.getFullYear(), end.getMonth(), 1)
@@ -158,15 +153,11 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Live metrics from your MongoDB feedback store. Demo-labelled rows and Gemini analyses are shown separately when present."
+        description="A clear view of customer voice across channels — volume, sentiment, and topics that need attention."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {sourceMix.gemini > 0 ? <DataSourceBadge source="gemini" /> : null}
-            {sourceMix.demo > 0 ? <DataSourceBadge source="demo" /> : null}
-            <Link to="/import">
-              <Button variant="secondary">Import data</Button>
-            </Link>
-          </div>
+          <Link to="/import">
+            <Button variant="secondary">Import data</Button>
+          </Link>
         }
       />
 
@@ -309,7 +300,7 @@ export default function Overview() {
                       <Badge tone={item.sentiment === 'Positive' ? 'success' : item.sentiment === 'Negative' ? 'danger' : 'neutral'}>
                         {item.sentiment || '—'}
                       </Badge>
-                      <DataSourceBadge source={item.analysisSource === 'gemini' ? 'gemini' : 'demo'} />
+                      <DataSourceBadge source={item.analysisSource} status={item.analysisStatus} />
                     </div>
                   </li>
                 ))}
@@ -383,8 +374,8 @@ export default function Overview() {
 
       <Card>
         <CardHeader
-          title="AI executive insight"
-          description="Calls POST /ai/generate-insights when Gemini is configured."
+          title="Executive insight"
+          description="AI narrative grounded in current analytics."
           action={
             <Button onClick={generateInsights} disabled={insightLoading}>
               <Sparkles className="h-4 w-4" />
@@ -403,7 +394,7 @@ export default function Overview() {
             {insights.opportunities?.length ? <LabelList title="Opportunities" items={insights.opportunities} /> : null}
           </div>
         ) : !insightError ? (
-          <p className="text-sm text-slate-500">Click Generate to produce insights from current aggregates.</p>
+          <p className="text-sm text-slate-500">Generate an executive brief from the selected date range.</p>
         ) : null}
       </Card>
     </div>

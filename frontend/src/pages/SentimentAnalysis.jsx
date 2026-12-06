@@ -21,7 +21,7 @@ import ErrorState from '../components/ui/ErrorState'
 import Skeleton from '../components/ui/Skeleton'
 import Select from '../components/ui/Select'
 import { CHANNELS } from '../constants'
-import { analyticsApi, feedbackApi } from '../services/api'
+import { analyticsApi } from '../services/api'
 
 const COLORS = { Positive: '#10b981', Negative: '#f43f5e', Neutral: '#94a3b8' }
 
@@ -35,33 +35,20 @@ export default function SentimentAnalysis() {
   const [breakdown, setBreakdown] = useState(null)
   const [trends, setTrends] = useState([])
   const [channels, setChannels] = useState(null)
-  const [sourceStats, setSourceStats] = useState({ demo: 0, gemini: 0, other: 0 })
-
   const params = useMemo(() => ({ ...rangeToQuery(preset, from, to), channel: channel || undefined }), [preset, from, to, channel])
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [sent, tr, ch, sample] = await Promise.all([
+      const [sent, tr, ch] = await Promise.all([
         analyticsApi.sentiment(params),
         analyticsApi.trends(params),
         analyticsApi.channels(params),
-        feedbackApi.list({ limit: 100, status: 'completed', ...params }),
       ])
       setBreakdown(sent)
       setTrends(tr.trends || [])
       setChannels(ch.channels || {})
-
-      let demo = 0
-      let gemini = 0
-      let other = 0
-      for (const row of sample.data || []) {
-        if (row.analysisSource === 'gemini') gemini += 1
-        else if (row.analysisSource === 'demo' || row.isDemo) demo += 1
-        else other += 1
-      }
-      setSourceStats({ demo, gemini, other })
     } catch (err) {
       setError(err)
     } finally {
@@ -108,18 +95,6 @@ export default function SentimentAnalysis() {
         channel={channel}
         setChannel={setChannel}
       />
-
-      <Card>
-        <CardHeader title="Analysis source (sample)" description="Demo seed vs Gemini — never mixed in labels." />
-        {loading ? (
-          <Skeleton className="h-10 w-full" />
-        ) : (
-          <p className="text-sm text-slate-700">
-            Gemini: <strong>{sourceStats.gemini}</strong> · Demo: <strong>{sourceStats.demo}</strong>
-            {sourceStats.other ? <> · Other/null: <strong>{sourceStats.other}</strong></> : null}
-          </p>
-        )}
-      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

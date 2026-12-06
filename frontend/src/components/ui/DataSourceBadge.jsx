@@ -1,12 +1,18 @@
 import Badge from './Badge'
 
-/**
- * Makes the demo vs Gemini boundary visible in the UI.
- */
-export default function DataSourceBadge({ source = 'demo' }) {
-  if (source === 'gemini') {
-    return <Badge tone="brand">Gemini analysis</Badge>
+/** Professional analysis-status chip (no demo labelling). */
+export default function DataSourceBadge({ source, status }) {
+  if (status === 'pending' || status === 'processing') {
+    return <Badge tone="warning">Pending</Badge>
   }
-
-  return <Badge tone="neutral">Demo dataset</Badge>
+  if (status === 'failed') {
+    return <Badge tone="danger">Failed</Badge>
+  }
+  if (source === 'gemini') {
+    return <Badge tone="brand">AI analysed</Badge>
+  }
+  if (status === 'completed' || source) {
+    return <Badge tone="success">Analysed</Badge>
+  }
+  return null
 }

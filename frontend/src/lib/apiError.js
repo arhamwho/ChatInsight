@@ -13,4 +13,4 @@ export function isGeminiNotConfigured(error) {
 }
 
 export const GEMINI_CONFIG_MESSAGE =
-  'Google Gemini is not configured on the server. Add GEMINI_API_KEY to backend/.env and restart the API to enable AI analysis, insights, reports, and evaluation.'
+  'AI analysis is unavailable. Configure the Gemini API key on the server, then try again.'

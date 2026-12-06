@@ -1,27 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Source Serif 4", Georgia, serif;
+  --font-display: "Instrument Serif", Georgia, serif;
 
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
+  --color-brand-50: #f0f6ff;
+  --color-brand-100: #dceaff;
+  --color-brand-200: #bfd6ff;
+  --color-brand-300: #93b7ff;
+  --color-brand-400: #5e8ef5;
+  --color-brand-500: #3b6fe8;
+  --color-brand-600: #2a56d4;
+  --color-brand-700: #2344ab;
+  --color-brand-800: #213a87;
+  --color-brand-900: #20336c;
 
-  --color-surface: #f4f7fb;
-  --color-surface-muted: #eef2f7;
-  --color-ink: #0f172a;
-  --color-ink-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-surface: #f7f8fb;
+  --color-surface-muted: #eef1f6;
+  --color-ink: #111827;
+  --color-ink-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
 }
 
 * {
@@ -38,7 +38,10 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background: var(--color-surface);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(59, 111, 232, 0.08), transparent 55%),
+    radial-gradient(900px 400px at 100% 0%, rgba(42, 86, 212, 0.05), transparent 50%),
+    var(--color-surface);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -49,7 +52,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d1d5db;
   border-radius: 999px;
 }
 

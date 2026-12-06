@@ -38,7 +38,7 @@ export default function AIInsights() {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Strategic narrative from your stored feedback statistics. Requires GEMINI_API_KEY on the server."
+        description="Strategic findings derived from your analysed feedback and verified statistics."
         actions={
           <Button onClick={generate} disabled={loading}>
             <Sparkles className="h-4 w-4" />

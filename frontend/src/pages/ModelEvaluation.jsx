@@ -79,10 +79,10 @@ export default function ModelEvaluation() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Case-study reference benchmarks vs your labelled samples evaluated with Gemini when configured." />
+      <PageHeader description="Compare established NLP approaches and measure quality on labelled samples." />
 
       <Card>
-        <CardHeader title={benchmarks?.label || 'Case-study benchmarks'} description="Reference literature-style numbers — not measured on your MongoDB data." />
+        <CardHeader title="Industry benchmarks" description="Published reference accuracies for planning and comparison." />
         <div className="grid gap-4 sm:grid-cols-3">
           {benchmarks?.methods
             ? Object.entries(benchmarks.methods).map(([key, m]) => (

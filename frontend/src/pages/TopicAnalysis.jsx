@@ -89,7 +89,7 @@ export default function TopicAnalysis() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Topic frequency and sentiment split. Click a bar to open Feedback Explorer with that topic filter." />
+      <PageHeader description="Discover dominant themes and which topics drive negative sentiment." />
 
       <DateRangeFilter preset={preset} onPresetChange={setPreset} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
 

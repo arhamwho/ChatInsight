@@ -23,14 +23,14 @@ export default function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar title={meta.title} subtitle={meta.subtitle} onMenuClick={() => setSidebarOpen(true)} />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-7xl">
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto w-full max-w-6xl">
             <Outlet />
           </div>
         </main>
 
-        <footer className="border-t border-border bg-white/70 px-4 py-4 text-center text-xs text-slate-400 sm:px-6 lg:px-8">
-          ChatInsight · {sidebarTagline}
+        <footer className="border-t border-border px-4 py-3 text-center text-[11px] text-slate-400 sm:px-6 lg:px-8">
+          © {new Date().getFullYear()} ChatInsight
         </footer>
       </div>
     </div>

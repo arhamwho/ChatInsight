@@ -179,14 +179,34 @@ ChatInsight/
 6. Model Evaluation → benchmarks labelled as case-study; run only works with Gemini.
 7. About page → case-study narrative for viva/demo.
 
-## Build for production
+## Deploy (Render API + Vercel frontend)
+
+### 1. Atlas
+In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` (required for cloud hosts).
+
+### 2. Backend on Render
+1. Open [Render Blueprints](https://dashboard.render.com/blueprints/new) and connect `arhamwho/ChatInsight`.
+2. Use the repo `render.yaml`.
+3. Set secret env vars: `MONGODB_URI`, `GEMINI_API_KEY`, and later `FRONTEND_ORIGIN` (your Vercel URL).
+4. Deploy → copy the API URL (e.g. `https://chatinsight-api.onrender.com`).
+
+### 3. Frontend on Vercel
+```bash
+cd frontend
+npx vercel --prod
+```
+Set env var:
+```env
+VITE_API_BASE_URL=https://YOUR-RENDER-API.onrender.com/api
+```
+Then set Render `FRONTEND_ORIGIN` to your Vercel URL and redeploy the API if needed.
+
+### Build locally
 
 ```bash
 cd frontend && npm run build
 cd backend && npm start
 ```
-
-Serve `frontend/dist` via any static host; set `VITE_API_BASE_URL` to your deployed API origin.
 
 ## Design notes
 

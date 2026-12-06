@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Brain,
   FileBarChart,
   Info,
   LayoutDashboard,
@@ -16,26 +15,26 @@ export const navSections = [
   {
     label: 'Analytics',
     items: [
-      { to: '/', label: 'Overview', icon: LayoutDashboard, description: 'KPIs and trends at a glance' },
-      { to: '/feedback', label: 'Feedback Explorer', icon: MessageSquareText, description: 'Browse and filter raw feedback' },
-      { to: '/sentiment', label: 'Sentiment Analysis', icon: BarChart3, description: 'Positive, neutral, and negative signals' },
-      { to: '/topics', label: 'Topic Analysis', icon: Tags, description: 'Emerging themes across feedback' },
+      { to: '/', label: 'Overview', icon: LayoutDashboard },
+      { to: '/feedback', label: 'Feedback', icon: MessageSquareText },
+      { to: '/sentiment', label: 'Sentiment', icon: BarChart3 },
+      { to: '/topics', label: 'Topics', icon: Tags },
     ],
   },
   {
     label: 'Intelligence',
     items: [
-      { to: '/insights', label: 'AI Insights', icon: Sparkles, description: 'Gemini-powered strategic insights' },
-      { to: '/reports', label: 'Monthly Reports', icon: FileBarChart, description: 'Executive PDF-ready reports' },
-      { to: '/import', label: 'Import Dataset', icon: Upload, description: 'Upload CSV feedback files' },
-      { to: '/evaluation', label: 'Model Evaluation', icon: FlaskConical, description: 'Labelled samples and accuracy metrics' },
+      { to: '/insights', label: 'AI Insights', icon: Sparkles },
+      { to: '/reports', label: 'Reports', icon: FileBarChart },
+      { to: '/import', label: 'Import', icon: Upload },
+      { to: '/evaluation', label: 'Evaluation', icon: FlaskConical },
     ],
   },
   {
-    label: 'System',
+    label: 'Workspace',
     items: [
-      { to: '/about', label: 'About', icon: Info, description: 'Case study and project scope' },
-      { to: '/settings', label: 'Settings', icon: Settings, description: 'Health, account, and configuration' },
+      { to: '/about', label: 'Platform', icon: Info },
+      { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
 ]
@@ -43,50 +42,44 @@ export const navSections = [
 export const pageMeta = {
   '/': {
     title: 'Overview',
-    subtitle: 'Monitor feedback volume, sentiment health, and key product signals.',
+    subtitle: 'Volume, sentiment health, and emerging themes.',
   },
   '/feedback': {
-    title: 'Feedback Explorer',
-    subtitle: 'Search, filter, and inspect individual customer comments.',
+    title: 'Feedback',
+    subtitle: 'Search, filter, and review customer messages.',
   },
   '/sentiment': {
-    title: 'Sentiment Analysis',
-    subtitle: 'Track emotional tone distribution and shifts over time.',
+    title: 'Sentiment',
+    subtitle: 'Positive, neutral, and negative distribution over time.',
   },
   '/topics': {
-    title: 'Topic Analysis',
-    subtitle: 'Discover recurring themes, pain points, and opportunities.',
+    title: 'Topics',
+    subtitle: 'What customers talk about most — and where risk concentrates.',
   },
   '/insights': {
     title: 'AI Insights',
-    subtitle: 'Generate strategic findings from aggregated feedback (Gemini when configured).',
+    subtitle: 'Executive findings grounded in your analysed feedback.',
   },
   '/reports': {
-    title: 'Monthly Reports',
-    subtitle: 'Generate and download executive monthly narrative reports.',
+    title: 'Reports',
+    subtitle: 'Monthly management summaries with downloadable PDFs.',
   },
   '/import': {
-    title: 'Import Dataset',
-    subtitle: 'Bring in customer feedback from CSV sources.',
+    title: 'Import',
+    subtitle: 'Upload CSV feedback for cleaning and analysis.',
   },
   '/evaluation': {
-    title: 'Model Evaluation',
-    subtitle: 'Compare case-study benchmarks and run labelled-sample evaluation.',
+    title: 'Evaluation',
+    subtitle: 'Benchmark methods and measure classification quality.',
   },
   '/about': {
-    title: 'About',
-    subtitle: 'ChatInsight capstone case study and dataset scope.',
+    title: 'Platform',
+    subtitle: 'How ChatInsight turns feedback into business intelligence.',
   },
   '/settings': {
     title: 'Settings',
-    subtitle: 'API health, account details, and environment notes.',
+    subtitle: 'Account and system status.',
   },
 }
 
-export const sidebarTagline = 'Turn Customer Feedback Into Business Intelligence'
-
-export const docsHint = {
-  icon: Brain,
-  title: 'AI boundary',
-  body: 'Demo-labelled records use seeded rules. Gemini results appear only after a successful API analysis.',
-}
+export const sidebarTagline = 'Turn customer feedback into business intelligence'

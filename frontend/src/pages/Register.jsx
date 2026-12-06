@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { MessageSquareHeart } from 'lucide-react'
+import { MessageSquareText } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import { useAuth } from '../context/AuthContext'
@@ -37,13 +37,13 @@ export default function Register() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface px-6 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-white p-8 shadow-xl shadow-slate-200/50">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-white p-8 shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
         <div className="mb-6 flex items-center gap-2">
-          <MessageSquareHeart className="h-8 w-8 text-brand-600" />
+          <MessageSquareText className="h-7 w-7 text-brand-600" />
           <span className="text-xl font-bold text-slate-900">ChatInsight</span>
         </div>
         <h2 className="text-2xl font-bold text-slate-900">Create account</h2>
-        <p className="mt-1 text-sm text-slate-500">Turn Customer Feedback Into Business Intelligence</p>
+        <p className="mt-1 text-sm text-slate-500">Join the feedback analytics workspace</p>
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           <Input label="Full name" required value={name} onChange={(e) => setName(e.target.value)} />
           <Input label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

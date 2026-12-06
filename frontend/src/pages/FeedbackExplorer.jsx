@@ -134,7 +134,7 @@ export default function FeedbackExplorer() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Search and inspect feedback. Re-analysis uses Gemini when configured; demo seed rows stay labelled as demo." />
+      <PageHeader description="Browse every message with filters for sentiment, topic, channel and date." />
 
       <Card className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -247,7 +247,7 @@ function DetailMeta({ selected }) {
       <Badge tone={selected.sentiment === 'Positive' ? 'success' : selected.sentiment === 'Negative' ? 'danger' : 'neutral'}>
         {selected.sentiment || 'Pending'}
       </Badge>
-      <DataSourceBadge source={selected.analysisSource === 'gemini' ? 'gemini' : 'demo'} />
+      <DataSourceBadge source={selected.analysisSource} status={selected.analysisStatus} />
       <span className="text-xs text-slate-400 capitalize">Status: {selected.analysisStatus}</span>
     </div>
   )

@@ -94,7 +94,7 @@ export default function ImportDataset() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Upload customer feedback CSV. Rows are validated server-side; analysis uses Gemini when configured." />
+      <PageHeader description="Upload CSV feedback. Invalid and duplicate rows are cleaned before analysis." />
 
       <div
         onDragOver={(e) => e.preventDefault()}

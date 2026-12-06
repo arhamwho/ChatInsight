@@ -98,7 +98,7 @@ export default function MonthlyReports() {
 
   return (
     <div className="space-y-6">
-      <PageHeader description="Monthly narrative reports powered by Gemini when configured. Statistics always come from analysed feedback in MongoDB." />
+      <PageHeader description="Generate executive monthly summaries with statistics and downloadable PDFs." />
 
       <Card className="space-y-4">
         <CardHeader title="Generate report" description="Requires analysed feedback for the selected month." />
