@@ -49,10 +49,23 @@ app.use('/api', apiLimiter)
 
 app.use('/api', routes)
 
+app.get('/', (_req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><title>ChatInsight API</title>
+<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1.5rem;color:#111827;line-height:1.5}
+a{color:#2a56d4;font-weight:600}</style></head><body>
+<h1>ChatInsight API</h1>
+<p>This host serves the backend only.</p>
+<p>Open the app: <a href="https://chatinsight-ivory.vercel.app">https://chatinsight-ivory.vercel.app</a></p>
+<p>Health check: <a href="/api/health">/api/health</a></p>
+</body></html>`)
+})
+
 app.get('/api', (_req, res) => {
   res.json({
     message: 'ChatInsight API',
-    docs: 'See README for endpoint list',
+    app: 'https://chatinsight-ivory.vercel.app',
+    health: '/api/health',
   })
 })
 
