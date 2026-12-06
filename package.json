@@ -1,0 +1,13 @@
+{
+  "name": "chatinsight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ChatInsight — AI-powered customer feedback analytics platform",
+  "scripts": {
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "seed": "npm run seed --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "start:backend": "npm start --prefix backend"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "chatinsight-backend",
+  "version": "1.0.0",
+  "description": "ChatInsight API — Express + MongoDB + Google Gemini",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/data/seedDemo.js"
+  },
+  "keywords": [
+    "chatinsight",
+    "feedback",
+    "analytics",
+    "gemini"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.22.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0",
+    "papaparse": "^5.7.1",
+    "pdfkit": "^0.21.0",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.4.0",
+    "nodemon": "^3.1.14"
+  }
+}
