@@ -85,7 +85,10 @@ export const importApi = {
     const form = new FormData()
     form.append('file', file)
     return api
-      .post('/import/csv', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+      .post('/import/csv', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 10 * 60 * 1000, // large CSVs on free hosts can take a few minutes
+      })
       .then((r) => r.data)
   },
   jobStatus: (jobId) => api.get(`/import/${jobId}/status`).then((r) => r.data),

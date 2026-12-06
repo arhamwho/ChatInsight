@@ -51,13 +51,14 @@ export default function ImportDataset() {
   async function upload() {
     if (!file) return
     setUploading(true)
+    setSummary(null)
     try {
       const result = await importApi.uploadCsv(file)
       setSummary(result)
-      toast.success('CSV imported')
+      toast.success(`Imported ${result.inserted || 0} rows`)
       pollJob(result.jobId)
     } catch (err) {
-      toast.error(err.message)
+      toast.error(err.message || 'Upload failed — try a smaller CSV or retry after Render wakes up')
     } finally {
       setUploading(false)
     }
@@ -137,8 +138,13 @@ export default function ImportDataset() {
             </TBody>
           </Table>
           <Button className="mt-4" disabled={!file || uploading} onClick={upload}>
-            {uploading ? 'Uploading…' : 'Upload to server'}
+            {uploading ? 'Uploading & importing… (large files can take 1–3 min)' : 'Upload to server'}
           </Button>
+          {uploading ? (
+            <p className="mt-2 text-xs text-slate-500">
+              Free hosting may sleep first — the first request can take longer. Don’t refresh.
+            </p>
+          ) : null}
         </Card>
       ) : null}
 

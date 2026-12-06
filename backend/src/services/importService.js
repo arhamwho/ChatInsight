@@ -8,7 +8,7 @@ const { preprocessFeedbackRow } = require('../utils/textPreprocess')
 const { ownerFilter, toObjectId } = require('../utils/tenant')
 const logger = require('../utils/logger')
 
-const CHUNK_SIZE = 200
+const CHUNK_SIZE = 500
 
 function hashRow(text, date) {
   return crypto
@@ -20,14 +20,35 @@ function hashRow(text, date) {
 
 async function parseCsvFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf8')
-  const parsed = Papa.parse(content, { header: true, skipEmptyLines: true })
+  const parsed = Papa.parse(content, {
+    header: true,
+    skipEmptyLines: true,
+    fastMode: false,
+  })
   if (parsed.errors?.length) {
     logger.warn('CSV parse warnings:', parsed.errors.slice(0, 3))
   }
   return parsed.data
 }
 
+async function existingIdSet(owner, candidateIds) {
+  const existing = new Set()
+  const unique = [...new Set(candidateIds)]
+  for (let i = 0; i < unique.length; i += 1000) {
+    const slice = unique.slice(i, i + 1000)
+    const rows = await Feedback.find({
+      ...ownerFilter(owner),
+      feedbackId: { $in: slice },
+    })
+      .select('feedbackId')
+      .lean()
+    for (const row of rows) existing.add(row.feedbackId)
+  }
+  return existing
+}
+
 async function importCsvFromFile(filePath, { originalName, ownerId } = {}) {
+  const started = Date.now()
   const owner = toObjectId(ownerId)
   if (!owner) throw new Error('ownerId is required for import')
 
@@ -41,37 +62,34 @@ async function importCsvFromFile(filePath, { originalName, ownerId } = {}) {
   })
 
   const rows = await parseCsvFile(filePath)
+  logger.info(`Import ${jobId}: parsed ${rows.length} rows in ${Date.now() - started}ms`)
+
   const seen = new Set()
-  const toInsert = []
-  const skipped = []
+  const candidates = []
+  const skippedSamples = []
+  let skippedCount = 0
   let duplicates = 0
 
   for (const row of rows) {
     const pre = preprocessFeedbackRow(row)
     if (!pre.valid) {
-      skipped.push({ reason: pre.errors.join('; '), row })
+      skippedCount += 1
+      if (skippedSamples.length < 50) {
+        skippedSamples.push({ reason: pre.errors.join('; ') })
+      }
       continue
     }
 
     const id = pre.feedbackId || `IMP-${hashRow(pre.feedbackText, pre.date)}`
-
     const dedupeKey = `${id}|${pre.feedbackText}|${pre.date.toISOString()}`
-    if (seen.has(dedupeKey)) {
+    if (seen.has(dedupeKey) || seen.has(id)) {
       duplicates += 1
       continue
     }
     seen.add(dedupeKey)
+    seen.add(id)
 
-    const existing = await Feedback.findOne({
-      feedbackId: id,
-      ...ownerFilter(owner),
-    }).select('_id')
-    if (existing) {
-      duplicates += 1
-      continue
-    }
-
-    toInsert.push({
+    candidates.push({
       owner,
       feedbackId: id,
       feedbackText: pre.feedbackText,
@@ -83,41 +101,69 @@ async function importCsvFromFile(filePath, { originalName, ownerId } = {}) {
     })
   }
 
+  const already = await existingIdSet(
+    owner,
+    candidates.map((c) => c.feedbackId),
+  )
+
+  const toInsert = []
+  for (const doc of candidates) {
+    if (already.has(doc.feedbackId)) {
+      duplicates += 1
+      continue
+    }
+    toInsert.push(doc)
+  }
+
+  logger.info(
+    `Import ${jobId}: inserting ${toInsert.length} (dupes=${duplicates}, skipped=${skippedCount})`,
+  )
+
   let inserted = 0
   const insertedFeedbackIds = []
   for (let i = 0; i < toInsert.length; i += CHUNK_SIZE) {
     const chunk = toInsert.slice(i, i + CHUNK_SIZE)
-    const result = await Feedback.insertMany(chunk, { ordered: false }).catch((err) => {
-      if (err.insertedDocs) return err.insertedDocs
-      throw err
-    })
-    const docs = Array.isArray(result) ? result : chunk
-    inserted += docs.length
-    for (const d of docs) {
-      if (d.feedbackId) insertedFeedbackIds.push(d.feedbackId)
+    try {
+      const docs = await Feedback.insertMany(chunk, { ordered: false })
+      inserted += docs.length
+      for (const d of docs) insertedFeedbackIds.push(d.feedbackId)
+    } catch (err) {
+      // Partial success on duplicate key races
+      const docs = err.insertedDocs || []
+      inserted += docs.length
+      for (const d of docs) if (d.feedbackId) insertedFeedbackIds.push(d.feedbackId)
+      if (!err.insertedDocs && err.writeErrors) {
+        inserted += chunk.length - err.writeErrors.length
+        duplicates += err.writeErrors.length
+      } else if (!err.insertedDocs) {
+        throw err
+      }
     }
   }
 
   job.totalRecords = rows.length
   job.processedRecords = inserted
-  job.failedRecords = skipped.length
+  job.failedRecords = skippedCount
   job.pendingRecords = inserted
   job.status = 'completed'
   job.meta = {
     ...job.meta,
-    skipped: skipped.length,
+    skipped: skippedCount,
     duplicates,
-    invalidSamples: skipped.slice(0, 20),
+    invalidSamples: skippedSamples.slice(0, 20),
     feedbackIds: insertedFeedbackIds,
+    durationMs: Date.now() - started,
   }
-  job.errors = skipped.slice(0, 50).map((s) => s.reason)
+  job.errors = skippedSamples.map((s) => s.reason)
   await job.save()
+
+  logger.info(`Import ${jobId}: done inserted=${inserted} in ${Date.now() - started}ms`)
 
   return {
     jobId,
     totalRows: rows.length,
     inserted,
-    skipped: skipped.length,
+    skipped: skippedCount,
     duplicates,
     pendingAnalysis: inserted,
   }
