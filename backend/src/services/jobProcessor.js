@@ -5,6 +5,7 @@ const { BATCH_SIZE, GEMINI_CONCURRENCY } = require('../config/constants')
 const { analyzeAndSave } = require('./sentimentService')
 const { isGeminiConfigured } = require('../config/gemini')
 const AppError = require('../utils/AppError')
+const { ownerFilter, toObjectId } = require('../utils/tenant')
 const logger = require('../utils/logger')
 
 const runningJobs = new Map()
@@ -30,7 +31,12 @@ async function runWithConcurrency(items, limit, fn) {
   return results
 }
 
-async function processBatchAnalysis({ limit, jobId: existingJobId, importJobId } = {}) {
+async function processBatchAnalysis({
+  limit,
+  jobId: existingJobId,
+  importJobId,
+  ownerId,
+} = {}) {
   if (!isGeminiConfigured()) {
     throw new AppError(
       'Gemini API is not configured. Set GEMINI_API_KEY to run batch analysis.',
@@ -39,9 +45,20 @@ async function processBatchAnalysis({ limit, jobId: existingJobId, importJobId }
     )
   }
 
-  const query = { analysisStatus: 'pending', isDemo: { $ne: true } }
+  const owner = toObjectId(ownerId)
+  if (!owner) throw new AppError('Not authorized', 401)
+
+  const query = {
+    ...ownerFilter(owner),
+    analysisStatus: 'pending',
+    isDemo: { $ne: true },
+  }
   if (importJobId) {
-    const importJob = await AnalysisJob.findOne({ jobId: importJobId, type: 'import' })
+    const importJob = await AnalysisJob.findOne({
+      jobId: importJobId,
+      type: 'import',
+      ...ownerFilter(owner),
+    })
     if (!importJob) throw new AppError('Import job not found', 404)
     const ids = importJob.meta?.feedbackIds || []
     if (ids.length > 0) query.feedbackId = { $in: ids }
@@ -55,7 +72,7 @@ async function processBatchAnalysis({ limit, jobId: existingJobId, importJobId }
 
   let job
   if (existingJobId) {
-    job = await AnalysisJob.findOne({ jobId: existingJobId })
+    job = await AnalysisJob.findOne({ jobId: existingJobId, ...ownerFilter(owner) })
     if (!job) throw new AppError('Analysis job not found', 404)
     job.status = 'running'
     job.totalRecords = pending.length
@@ -63,6 +80,7 @@ async function processBatchAnalysis({ limit, jobId: existingJobId, importJobId }
     await job.save()
   } else {
     job = await AnalysisJob.create({
+      owner,
       jobId: uuidv4(),
       type: 'analyze-batch',
       status: 'running',
@@ -113,11 +131,16 @@ async function processBatchAnalysis({ limit, jobId: existingJobId, importJobId }
   return { jobId: job.jobId, processed, failed, total: pending.length }
 }
 
-async function startAnalysisForImport(importJobId) {
-  const importJob = await AnalysisJob.findOne({ jobId: importJobId, type: 'import' })
+async function startAnalysisForImport(importJobId, ownerId) {
+  const importJob = await AnalysisJob.findOne({
+    jobId: importJobId,
+    type: 'import',
+    ...ownerFilter(ownerId),
+  })
   if (!importJob) throw new AppError('Import job not found', 404)
 
   const pendingCount = await Feedback.countDocuments({
+    ...ownerFilter(ownerId),
     analysisStatus: 'pending',
     isDemo: false,
   })
@@ -125,6 +148,7 @@ async function startAnalysisForImport(importJobId) {
   return processBatchAnalysis({
     limit: importJob.processedRecords || pendingCount,
     importJobId,
+    ownerId,
   })
 }
 

@@ -10,6 +10,7 @@ const {
   getTopicBreakdown,
   getSentimentBreakdown,
 } = require('../services/analyticsService')
+const { ownerFilter, withOwner } = require('../utils/tenant')
 
 async function analyzeOne(req, res) {
   const { feedbackId, text } = req.body
@@ -30,9 +31,10 @@ async function analyzeOne(req, res) {
     return res.json({ analysis: result, analysisSource: 'gemini' })
   }
 
-  let doc = await Feedback.findOne({ feedbackId })
+  const owner = ownerFilter(req.user._id)
+  let doc = await Feedback.findOne({ feedbackId, ...owner })
   if (!doc && mongoose.Types.ObjectId.isValid(feedbackId)) {
-    doc = await Feedback.findById(feedbackId)
+    doc = await Feedback.findOne({ _id: feedbackId, ...owner })
   }
   if (!doc) throw new AppError('Feedback not found', 404)
 
@@ -42,7 +44,11 @@ async function analyzeOne(req, res) {
 
 async function analyzeBatch(req, res) {
   const { limit, jobId } = req.body
-  const result = await processBatchAnalysis({ limit, jobId: jobId || req.body.existingJobId })
+  const result = await processBatchAnalysis({
+    limit,
+    jobId: jobId || req.body.existingJobId,
+    ownerId: req.user._id,
+  })
   res.json(result)
 }
 
@@ -56,24 +62,30 @@ async function generateInsightsRoute(req, res) {
   }
 
   const { from, to, channel, range } = req.body
+  const ownerId = req.user._id
   const [overview, topicsData, sentimentData] = await Promise.all([
-    getOverview({ from, to, channel, range }),
-    getTopicBreakdown({ from, to, channel, range }),
-    getSentimentBreakdown({ from, to, channel, range }),
+    getOverview({ from, to, channel, range, ownerId }),
+    getTopicBreakdown({ from, to, channel, range, ownerId }),
+    getSentimentBreakdown({ from, to, channel, range, ownerId }),
   ])
 
-  const examples = await Feedback.find({
-    analysisStatus: 'completed',
-    ...(channel ? { channel } : {}),
-    ...(from || to
-      ? {
-          date: {
-            ...(from ? { $gte: new Date(from) } : {}),
-            ...(to ? { $lte: new Date(to) } : {}),
-          },
-        }
-      : {}),
-  })
+  const examples = await Feedback.find(
+    withOwner(
+      {
+        analysisStatus: 'completed',
+        ...(channel ? { channel } : {}),
+        ...(from || to
+          ? {
+              date: {
+                ...(from ? { $gte: new Date(from) } : {}),
+                ...(to ? { $lte: new Date(to) } : {}),
+              },
+            }
+          : {}),
+      },
+      ownerId,
+    ),
+  )
     .sort({ date: -1 })
     .limit(8)
     .select('feedbackText sentiment topics channel analysisSource')
@@ -96,7 +108,11 @@ async function generateInsightsRoute(req, res) {
     })),
   })
 
-  res.json({ stats, insights, disclaimer: 'Insights derived only from provided aggregates and samples.' })
+  res.json({
+    stats,
+    insights,
+    disclaimer: 'Insights derived only from provided aggregates and samples.',
+  })
 }
 
 module.exports = { analyzeOne, analyzeBatch, generateInsightsRoute }

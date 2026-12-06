@@ -1,6 +1,7 @@
 const Feedback = require('../models/Feedback')
 const { buildDateMatch } = require('./topicService')
 const { CHANNELS, SENTIMENTS, TOPICS } = require('../config/constants')
+const { withOwner } = require('../utils/tenant')
 
 function resolveRange(range, from, to) {
   const now = new Date()
@@ -24,9 +25,9 @@ function dateFilter(from, to) {
   return buildDateMatch(from, to)
 }
 
-async function getOverview({ range, from, to, channel } = {}) {
+async function getOverview({ range, from, to, channel, ownerId } = {}) {
   const { from: f, to: t } = resolveRange(range, from, to)
-  const match = { ...dateFilter(f, t) }
+  const match = withOwner({ ...dateFilter(f, t) }, ownerId)
   if (channel) match.channel = channel
 
   const [totals, sentimentRows, analyzedCount, pendingCount] = await Promise.all([
@@ -99,9 +100,9 @@ async function getOverview({ range, from, to, channel } = {}) {
   }
 }
 
-async function getSentimentBreakdown({ range, from, to, channel } = {}) {
+async function getSentimentBreakdown({ range, from, to, channel, ownerId } = {}) {
   const { from: f, to: t } = resolveRange(range, from, to)
-  const match = { analysisStatus: 'completed', ...dateFilter(f, t) }
+  const match = withOwner({ analysisStatus: 'completed', ...dateFilter(f, t) }, ownerId)
   if (channel) match.channel = channel
 
   const rows = await Feedback.aggregate([
@@ -117,9 +118,9 @@ async function getSentimentBreakdown({ range, from, to, channel } = {}) {
   return { breakdown, total, dateRange: { from: f, to: t } }
 }
 
-async function getTopicBreakdown({ range, from, to, channel, sentiment } = {}) {
+async function getTopicBreakdown({ range, from, to, channel, sentiment, ownerId } = {}) {
   const { from: f, to: t } = resolveRange(range, from, to)
-  const match = { analysisStatus: 'completed', ...dateFilter(f, t) }
+  const match = withOwner({ analysisStatus: 'completed', ...dateFilter(f, t) }, ownerId)
   if (channel) match.channel = channel
   if (sentiment) match.sentiment = sentiment
 
@@ -137,9 +138,9 @@ async function getTopicBreakdown({ range, from, to, channel, sentiment } = {}) {
   return { topics, topTopics: rows.slice(0, 10), dateRange: { from: f, to: t } }
 }
 
-async function getChannelBreakdown({ range, from, to } = {}) {
+async function getChannelBreakdown({ range, from, to, ownerId } = {}) {
   const { from: f, to: t } = resolveRange(range, from, to)
-  const match = { ...dateFilter(f, t) }
+  const match = withOwner({ ...dateFilter(f, t) }, ownerId)
 
   const rows = await Feedback.aggregate([
     { $match: match },
@@ -173,9 +174,9 @@ async function getChannelBreakdown({ range, from, to } = {}) {
   return { channels, breakdown: rows, dateRange: { from: f, to: t } }
 }
 
-async function getTrends({ range, from, to, channel } = {}) {
+async function getTrends({ range, from, to, channel, ownerId } = {}) {
   const { from: f, to: t } = resolveRange(range, from, to)
-  const match = { analysisStatus: 'completed', ...dateFilter(f, t) }
+  const match = withOwner({ analysisStatus: 'completed', ...dateFilter(f, t) }, ownerId)
   if (channel) match.channel = channel
 
   const rows = await Feedback.aggregate([
@@ -207,13 +208,13 @@ async function getTrends({ range, from, to, channel } = {}) {
   return { trends: Array.from(bucketMap.values()), dateRange: { from: f, to: t } }
 }
 
-async function collectStatsForReport({ month, year, channel }) {
+async function collectStatsForReport({ month, year, channel, ownerId }) {
   const start = new Date(year, month - 1, 1)
   const end = new Date(year, month, 0, 23, 59, 59, 999)
-  const match = {
+  const match = withOwner({
     date: { $gte: start, $lte: end },
     analysisStatus: 'completed',
-  }
+  }, ownerId)
   if (channel) match.channel = channel
 
   const [total, sentimentRows, topicRows, channelRows, examples] = await Promise.all([

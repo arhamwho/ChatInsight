@@ -53,7 +53,7 @@ function multiLabelTopicMetrics(actualTopics, predictedTopics) {
   return { jaccard, exactMatchRate, samples: actualTopics.length }
 }
 
-async function runEvaluation({ repredict = false } = {}) {
+async function runEvaluation({ repredict = false, ownerId } = {}) {
   if (!isGeminiConfigured()) {
     throw new AppError(
       'Gemini API is not configured. Set GEMINI_API_KEY to run evaluation.',
@@ -62,7 +62,8 @@ async function runEvaluation({ repredict = false } = {}) {
     )
   }
 
-  const samples = await EvaluationSample.find().sort({ createdAt: 1 })
+  const filter = ownerId ? { owner: ownerId } : {}
+  const samples = await EvaluationSample.find(filter).sort({ createdAt: 1 })
   if (samples.length === 0) {
     throw new AppError('No evaluation samples found', 400)
   }

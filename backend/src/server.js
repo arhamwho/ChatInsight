@@ -11,6 +11,7 @@ const routes = require('./routes')
 const errorHandler = require('./middleware/errorHandler')
 const logger = require('./utils/logger')
 const Feedback = require('./models/Feedback')
+const { migrateTenancy } = require('./utils/migrateTenancy')
 
 const app = express()
 const PORT = process.env.PORT || 5001
@@ -85,6 +86,7 @@ async function maybeSeed() {
 
 async function start() {
   await connectDB()
+  await migrateTenancy()
   await maybeSeed()
   app.listen(PORT, '0.0.0.0', () => {
     logger.info(`ChatInsight API listening on port ${PORT}`)

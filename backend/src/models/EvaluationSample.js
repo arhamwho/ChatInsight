@@ -2,6 +2,12 @@ const mongoose = require('mongoose')
 const { SENTIMENTS } = require('../config/constants')
 
 const evaluationSampleSchema = new mongoose.Schema({
+  owner: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+    index: true,
+  },
   text: { type: String, required: true },
   actualSentiment: { type: String, enum: SENTIMENTS, required: true },
   actualTopics: { type: [String], default: [] },

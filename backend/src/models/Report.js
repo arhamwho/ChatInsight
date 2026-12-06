@@ -25,6 +25,7 @@ const reportSchema = new mongoose.Schema({
   modelUsed: { type: String, default: null },
 })
 
+reportSchema.index({ generatedBy: 1, year: -1, month: -1 })
 reportSchema.index({ year: 1, month: 1, channel: 1 })
 
 module.exports = mongoose.model('Report', reportSchema)

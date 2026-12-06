@@ -5,12 +5,17 @@ const { v4: uuidv4 } = require('uuid')
 const Feedback = require('../models/Feedback')
 const AnalysisJob = require('../models/AnalysisJob')
 const { preprocessFeedbackRow } = require('../utils/textPreprocess')
+const { ownerFilter, toObjectId } = require('../utils/tenant')
 const logger = require('../utils/logger')
 
 const CHUNK_SIZE = 200
 
 function hashRow(text, date) {
-  return crypto.createHash('sha256').update(`${text}|${date?.toISOString()}`).digest('hex').slice(0, 16)
+  return crypto
+    .createHash('sha256')
+    .update(`${text}|${date?.toISOString()}`)
+    .digest('hex')
+    .slice(0, 16)
 }
 
 async function parseCsvFile(filePath) {
@@ -22,9 +27,13 @@ async function parseCsvFile(filePath) {
   return parsed.data
 }
 
-async function importCsvFromFile(filePath, { originalName } = {}) {
+async function importCsvFromFile(filePath, { originalName, ownerId } = {}) {
+  const owner = toObjectId(ownerId)
+  if (!owner) throw new Error('ownerId is required for import')
+
   const jobId = uuidv4()
   const job = await AnalysisJob.create({
+    owner,
     jobId,
     type: 'import',
     status: 'running',
@@ -44,9 +53,7 @@ async function importCsvFromFile(filePath, { originalName } = {}) {
       continue
     }
 
-    const id =
-      pre.feedbackId ||
-      `IMP-${hashRow(pre.feedbackText, pre.date)}`
+    const id = pre.feedbackId || `IMP-${hashRow(pre.feedbackText, pre.date)}`
 
     const dedupeKey = `${id}|${pre.feedbackText}|${pre.date.toISOString()}`
     if (seen.has(dedupeKey)) {
@@ -55,13 +62,17 @@ async function importCsvFromFile(filePath, { originalName } = {}) {
     }
     seen.add(dedupeKey)
 
-    const existing = await Feedback.findOne({ feedbackId: id }).select('_id')
+    const existing = await Feedback.findOne({
+      feedbackId: id,
+      ...ownerFilter(owner),
+    }).select('_id')
     if (existing) {
       duplicates += 1
       continue
     }
 
     toInsert.push({
+      owner,
       feedbackId: id,
       feedbackText: pre.feedbackText,
       date: pre.date,
@@ -112,8 +123,8 @@ async function importCsvFromFile(filePath, { originalName } = {}) {
   }
 }
 
-async function getJobStatus(jobId) {
-  const job = await AnalysisJob.findOne({ jobId })
+async function getJobStatus(jobId, ownerId) {
+  const job = await AnalysisJob.findOne({ jobId, ...ownerFilter(ownerId) })
   if (!job) return null
   return job
 }

@@ -7,7 +7,13 @@ const {
 
 const feedbackSchema = new mongoose.Schema(
   {
-    feedbackId: { type: String, required: true, unique: true, index: true },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    feedbackId: { type: String, required: true, index: true },
     feedbackText: { type: String, required: true },
     date: { type: Date, required: true, index: true },
     channel: { type: String, enum: CHANNELS, required: true, index: true },
@@ -34,6 +40,7 @@ const feedbackSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
+feedbackSchema.index({ owner: 1, feedbackId: 1 }, { unique: true })
 feedbackSchema.index({ feedbackText: 'text' })
 
 module.exports = mongoose.model('Feedback', feedbackSchema)

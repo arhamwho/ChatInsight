@@ -11,6 +11,7 @@ const {
 } = require('../utils/textPreprocess')
 const { parseIntQuery } = require('../middleware/validate')
 const { analyzeAndSave } = require('../services/sentimentService')
+const { ownerFilter } = require('../utils/tenant')
 
 async function listFeedback(req, res) {
   const {
@@ -26,7 +27,7 @@ async function listFeedback(req, res) {
     sort = '-date',
   } = req.query
 
-  const filter = {}
+  const filter = { ...ownerFilter(req.user._id) }
   if (sentiment) filter.sentiment = sentiment
   if (topic) filter.topics = topic
   if (channel) filter.channel = channel
@@ -55,13 +56,18 @@ async function listFeedback(req, res) {
   })
 }
 
-async function getFeedback(req, res) {
-  const { id } = req.params
+async function findOwned(req, id) {
+  const owner = ownerFilter(req.user._id)
   let doc
   if (mongoose.Types.ObjectId.isValid(id)) {
-    doc = await Feedback.findById(id).lean()
+    doc = await Feedback.findOne({ _id: id, ...owner })
   }
-  if (!doc) doc = await Feedback.findOne({ feedbackId: id }).lean()
+  if (!doc) doc = await Feedback.findOne({ feedbackId: id, ...owner })
+  return doc
+}
+
+async function getFeedback(req, res) {
+  const doc = await findOwned(req, req.params.id)
   if (!doc) throw new AppError('Feedback not found', 404)
   res.json(doc)
 }
@@ -80,10 +86,11 @@ async function createFeedback(req, res) {
     throw new AppError(`channel must be one of: ${CHANNELS.join(', ')}`, 400)
   }
 
-  const existing = await Feedback.findOne({ feedbackId })
+  const existing = await Feedback.findOne({ feedbackId, ...ownerFilter(req.user._id) })
   if (existing) throw new AppError('feedbackId already exists', 409)
 
   const doc = await Feedback.create({
+    owner: req.user._id,
     feedbackId,
     feedbackText: text,
     date,
@@ -95,27 +102,20 @@ async function createFeedback(req, res) {
 }
 
 async function deleteFeedback(req, res) {
-  const { id } = req.params
+  const owner = ownerFilter(req.user._id)
   let doc
-  if (mongoose.Types.ObjectId.isValid(id)) {
-    doc = await Feedback.findByIdAndDelete(id)
+  if (mongoose.Types.ObjectId.isValid(req.params.id)) {
+    doc = await Feedback.findOneAndDelete({ _id: req.params.id, ...owner })
   }
-  if (!doc) doc = await Feedback.findOneAndDelete({ feedbackId: id })
+  if (!doc) doc = await Feedback.findOneAndDelete({ feedbackId: req.params.id, ...owner })
   if (!doc) throw new AppError('Feedback not found', 404)
   res.json({ success: true, deletedId: doc._id })
 }
 
 async function analyzeFeedbackRoute(req, res) {
-  const { id } = req.params
   const force = req.body.force === true || req.query.force === 'true'
-
-  let doc
-  if (mongoose.Types.ObjectId.isValid(id)) {
-    doc = await Feedback.findById(id)
-  }
-  if (!doc) doc = await Feedback.findOne({ feedbackId: id })
+  const doc = await findOwned(req, req.params.id)
   if (!doc) throw new AppError('Feedback not found', 404)
-
   const updated = await analyzeAndSave(doc, { force })
   res.json(updated)
 }

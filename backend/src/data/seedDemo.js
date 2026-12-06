@@ -120,17 +120,17 @@ async function ensureAdmin() {
 async function seedDemo({ silent = false } = {}) {
   const log = silent ? () => {} : logger.info.bind(logger)
 
-  await ensureAdmin()
+  const admin = await ensureAdmin()
 
-  const existing = await Feedback.countDocuments()
+  const existing = await Feedback.countDocuments({ owner: admin._id })
   if (existing > 0 && !process.env.FORCE_SEED) {
-    log(`Database already has ${existing} feedback rows. Set FORCE_SEED=true to re-seed.`)
+    log(`Admin already has ${existing} feedback rows. Set FORCE_SEED=true to re-seed.`)
     return { skipped: true, existing }
   }
 
   if (existing > 0 && process.env.FORCE_SEED === 'true') {
-    await Feedback.deleteMany({})
-    log('Cleared existing feedback for FORCE_SEED')
+    await Feedback.deleteMany({ owner: admin._id })
+    log('Cleared admin feedback for FORCE_SEED')
   }
 
   const docs = []
@@ -155,6 +155,7 @@ async function seedDemo({ silent = false } = {}) {
     const isPending = i >= target - 50
 
     const base = {
+      owner: admin._id,
       feedbackId,
       feedbackText: text,
       date,
@@ -182,6 +183,7 @@ async function seedDemo({ silent = false } = {}) {
   const invalidShort = ['ok', 'bad', 'n/a', 'test', '???', 'fine', 'no', 'x', 'thanks', '--', '...', 'meh', 'idk', 'lol']
   for (let j = 0; j < invalidShort.length; j++) {
     docs.push({
+      owner: admin._id,
       feedbackId: `DEMO-INVALID-${j + 1}`,
       feedbackText: invalidShort[j],
       date: randomDate(6),
@@ -196,9 +198,10 @@ async function seedDemo({ silent = false } = {}) {
     await Feedback.insertMany(docs.slice(i, i + CHUNK), { ordered: false })
   }
 
-  const total = await Feedback.countDocuments()
-  const pending = await Feedback.countDocuments({ analysisStatus: 'pending' })
+  const total = await Feedback.countDocuments({ owner: admin._id })
+  const pending = await Feedback.countDocuments({ owner: admin._id, analysisStatus: 'pending' })
   const completedDemo = await Feedback.countDocuments({
+    owner: admin._id,
     analysisSource: 'demo',
     analysisStatus: 'completed',
   })

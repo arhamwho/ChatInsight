@@ -14,7 +14,7 @@ async function generateReport({ month, year, channel, userId }) {
     )
   }
 
-  const stats = await collectStatsForReport({ month, year, channel })
+  const stats = await collectStatsForReport({ month, year, channel, ownerId: userId })
   if (stats.totalFeedback === 0) {
     throw new AppError('No analyzed feedback found for the selected period', 404)
   }
@@ -52,12 +52,15 @@ async function generateReport({ month, year, channel, userId }) {
   return report
 }
 
-async function listReports({ limit = 20 } = {}) {
-  return Report.find().sort({ generatedAt: -1 }).limit(limit).lean()
+async function listReports({ limit = 20, userId } = {}) {
+  const filter = userId ? { generatedBy: userId } : {}
+  return Report.find(filter).sort({ generatedAt: -1 }).limit(limit).lean()
 }
 
-async function getReportById(id) {
-  const report = await Report.findById(id).lean()
+async function getReportById(id, userId) {
+  const filter = { _id: id }
+  if (userId) filter.generatedBy = userId
+  const report = await Report.findOne(filter).lean()
   if (!report) throw new AppError('Report not found', 404)
   return report
 }

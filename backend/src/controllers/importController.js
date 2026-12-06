@@ -8,6 +8,7 @@ async function uploadCsv(req, res) {
   try {
     const summary = await importCsvFromFile(req.file.path, {
       originalName: req.file.originalname,
+      ownerId: req.user._id,
     })
     res.status(201).json(summary)
   } finally {
@@ -16,13 +17,13 @@ async function uploadCsv(req, res) {
 }
 
 async function jobStatus(req, res) {
-  const job = await getJobStatus(req.params.jobId)
+  const job = await getJobStatus(req.params.jobId, req.user._id)
   if (!job) throw new AppError('Job not found', 404)
   res.json(job)
 }
 
 async function startImportAnalysis(req, res) {
-  const result = await startAnalysisForImport(req.params.jobId)
+  const result = await startAnalysisForImport(req.params.jobId, req.user._id)
   res.json(result)
 }
 
