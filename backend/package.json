@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "build": "node -e \"console.log('ChatInsight API — no compile step')\"",
     "seed": "node src/data/seedDemo.js"
   },
   "keywords": [
