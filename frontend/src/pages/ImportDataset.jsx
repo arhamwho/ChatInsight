@@ -148,9 +148,21 @@ export default function ImportDataset() {
           Auto-maps common headers like Review Text, Comment, Message, Date, Channel. Missing channel defaults to Website Reviews.
         </p>
         <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={onFileChange} />
-        <Button className="mt-4" variant="secondary" onClick={() => inputRef.current?.click()}>
-          Choose file
-        </Button>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <Button variant="secondary" onClick={() => inputRef.current?.click()}>
+            Choose file
+          </Button>
+          <a
+            href="/demo-feedback-40.csv"
+            download="demo-feedback-40.csv"
+            className="inline-flex items-center justify-center rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 shadow-sm hover:bg-brand-50"
+          >
+            Download demo CSV (40 rows)
+          </a>
+        </div>
+        <p className="mt-2 max-w-sm text-xs text-slate-500">
+          Use the 40-row demo file for presentations — analysis usually finishes in a couple of minutes.
+        </p>
         {file ? <p className="mt-2 text-xs text-slate-600">{file.name}</p> : null}
       </div>
 
