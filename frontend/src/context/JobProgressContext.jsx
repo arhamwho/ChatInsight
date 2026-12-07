@@ -150,17 +150,24 @@ export function JobProgressProvider({ children }) {
     }
   }, [user, refreshCounts])
 
-  // Keep polling while analysis runs — survives page changes
+  // Poll only while analysis is running — stop when done so we don't burn the API rate limit
   useEffect(() => {
     if (!user || !analysisJobId) return undefined
+    if (job?.jobId === analysisJobId && (job.status === 'completed' || job.status === 'failed')) {
+      return undefined
+    }
 
     let cancelled = false
+    let intervalId = null
+
     const tick = async () => {
       try {
         const status = await importApi.jobStatus(analysisJobId)
         if (cancelled) return
         setJob(status)
         if (status.status === 'completed' || status.status === 'failed') {
+          if (intervalId) clearInterval(intervalId)
+          intervalId = null
           await refreshCounts()
         }
       } catch {
@@ -169,12 +176,12 @@ export function JobProgressProvider({ children }) {
     }
 
     tick()
-    const id = setInterval(tick, 2500)
+    intervalId = setInterval(tick, 4000)
     return () => {
       cancelled = true
-      clearInterval(id)
+      if (intervalId) clearInterval(intervalId)
     }
-  }, [user, analysisJobId, refreshCounts])
+  }, [user, analysisJobId, job?.status, job?.jobId, refreshCounts])
 
   const trackAnalysisStart = useCallback(
     (result, importSummary) => {

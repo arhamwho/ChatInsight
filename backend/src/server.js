@@ -42,9 +42,11 @@ app.use(express.json({ limit: '2mb' }))
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 2000,
   standardHeaders: true,
   legacyHeaders: false,
+  message: { message: 'Too many requests. Wait a minute and try again.' },
+  skip: (req) => /\/health\/?$/.test(req.originalUrl || ''),
 })
 app.use('/api', apiLimiter)
 
