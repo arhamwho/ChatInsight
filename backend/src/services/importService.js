@@ -175,4 +175,26 @@ async function getJobStatus(jobId, ownerId) {
   return job
 }
 
-module.exports = { importCsvFromFile, getJobStatus, parseCsvFile }
+async function listRecentJobs(ownerId, { limit = 10 } = {}) {
+  const owner = toObjectId(ownerId)
+  const jobs = await AnalysisJob.find({ ...ownerFilter(owner) })
+    .sort({ updatedAt: -1 })
+    .limit(limit)
+    .lean()
+
+  const pendingAnalysis = await Feedback.countDocuments({
+    ...ownerFilter(owner),
+    analysisStatus: 'pending',
+    isDemo: { $ne: true },
+  })
+
+  const analyzed = await Feedback.countDocuments({
+    ...ownerFilter(owner),
+    analysisStatus: 'completed',
+    isDemo: { $ne: true },
+  })
+
+  return { jobs, pendingAnalysis, analyzed }
+}
+
+module.exports = { importCsvFromFile, getJobStatus, listRecentJobs, parseCsvFile }

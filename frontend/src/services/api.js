@@ -92,10 +92,13 @@ export const importApi = {
       .then((r) => r.data)
   },
   jobStatus: (jobId) => api.get(`/import/${jobId}/status`).then((r) => r.data),
+  recentJobs: () => api.get('/import/jobs/recent').then((r) => r.data),
   startAnalysis: (jobId) =>
     api
       .post(`/import/${jobId}/start-analysis`, null, { timeout: 60 * 1000 })
       .then((r) => r.data),
+  analyzePending: (limit = 500) =>
+    api.post('/import/analyze-pending', { limit }, { timeout: 60 * 1000 }).then((r) => r.data),
 }
 
 export const reportsApi = {

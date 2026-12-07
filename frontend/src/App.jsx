@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
+import { JobProgressProvider } from './context/JobProgressContext'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import AppShell from './components/layout/AppShell'
 import Login from './pages/Login'
@@ -21,26 +22,28 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route element={<ProtectedRoute />}>
-              <Route element={<AppShell />}>
-                <Route index element={<Overview />} />
-                <Route path="feedback" element={<FeedbackExplorer />} />
-                <Route path="sentiment" element={<SentimentAnalysis />} />
-                <Route path="topics" element={<TopicAnalysis />} />
-                <Route path="insights" element={<AIInsights />} />
-                <Route path="reports" element={<MonthlyReports />} />
-                <Route path="import" element={<ImportDataset />} />
-                <Route path="evaluation" element={<ModelEvaluation />} />
-                <Route path="about" element={<About />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="reports-old" element={<Navigate to="/reports" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+          <JobProgressProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppShell />}>
+                  <Route index element={<Overview />} />
+                  <Route path="feedback" element={<FeedbackExplorer />} />
+                  <Route path="sentiment" element={<SentimentAnalysis />} />
+                  <Route path="topics" element={<TopicAnalysis />} />
+                  <Route path="insights" element={<AIInsights />} />
+                  <Route path="reports" element={<MonthlyReports />} />
+                  <Route path="import" element={<ImportDataset />} />
+                  <Route path="evaluation" element={<ModelEvaluation />} />
+                  <Route path="about" element={<About />} />
+                  <Route path="settings" element={<Settings />} />
+                  <Route path="reports-old" element={<Navigate to="/reports" replace />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
               </Route>
-            </Route>
-          </Routes>
+            </Routes>
+          </JobProgressProvider>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

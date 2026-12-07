@@ -30,3 +30,4 @@ export const RANGE_PRESETS = [
 ]
 
 export const TOKEN_KEY = 'chatinsight_token'
+export const IMPORT_SESSION_KEY = 'chatinsight_import_session'

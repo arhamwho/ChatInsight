@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Papa from 'papaparse'
 import { Upload } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
@@ -7,6 +8,7 @@ import Card, { CardHeader } from '../components/ui/Card'
 import { Table, TBody, TD, TH, THead, TR } from '../components/ui/Table'
 import { importApi } from '../services/api'
 import { useToast } from '../context/ToastContext'
+import { useJobProgress } from '../context/JobProgressContext'
 
 const SAMPLE_CSV = `feedbackId,feedbackText,date,channel
 FB-001,Great product quality but delivery was slow,2024-06-15,Email
@@ -15,12 +17,21 @@ FB-002,Website checkout failed twice,2024-06-16,Website Reviews`
 export default function ImportDataset() {
   const toast = useToast()
   const inputRef = useRef(null)
+  const {
+    summary,
+    setSummary,
+    job,
+    analysisJobId,
+    pendingAnalysis,
+    analyzedCount,
+    analysisRunning,
+    trackAnalysisStart,
+    refreshCounts,
+  } = useJobProgress()
+
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState([])
   const [uploading, setUploading] = useState(false)
-  const [summary, setSummary] = useState(null)
-  const [job, setJob] = useState(null)
-  const [analysisJobId, setAnalysisJobId] = useState(null)
   const [startingAnalysis, setStartingAnalysis] = useState(false)
 
   const parseFile = useCallback((f) => {
@@ -52,22 +63,19 @@ export default function ImportDataset() {
   async function upload() {
     if (!file) return
     setUploading(true)
-    setSummary(null)
-    setJob(null)
-    setAnalysisJobId(null)
     try {
       const result = await importApi.uploadCsv(file)
       setSummary(result)
+      await refreshCounts()
       if (result.inserted > 0) {
-        toast.success(`Imported ${result.inserted} rows`)
+        toast.success(`Imported ${result.inserted} rows — start analysis below`)
       } else if (result.duplicates > 0) {
         toast.success(
-          `No new rows — ${result.duplicates} already in your account. You can still run analysis on pending items.`,
+          `No new rows — ${result.duplicates} already saved. Analyze pending items below.`,
         )
       } else {
         toast.success('Import finished')
       }
-      pollJob(result.jobId)
     } catch (err) {
       toast.error(err.message || 'Upload failed — try a smaller CSV or retry after Render wakes up')
     } finally {
@@ -75,48 +83,24 @@ export default function ImportDataset() {
     }
   }
 
-  async function pollJob(jobId) {
-    if (!jobId) return
-    try {
-      const status = await importApi.jobStatus(jobId)
-      setJob(status)
-      return status
-    } catch {
-      return null
-    }
-  }
-
-  useEffect(() => {
-    const idToPoll = analysisJobId || summary?.jobId
-    if (!idToPoll) return
-    const id = setInterval(() => pollJob(idToPoll), 2500)
-    return () => clearInterval(id)
-  }, [summary?.jobId, analysisJobId])
-
   async function startAnalysis() {
-    if (!summary?.jobId) return
     setStartingAnalysis(true)
     try {
-      const result = await importApi.startAnalysis(summary.jobId)
+      let result
+      if (summary?.jobId) {
+        result = await importApi.startAnalysis(summary.jobId)
+      } else {
+        result = await importApi.analyzePending(500)
+      }
+
       if (!result.jobId && (result.total === 0 || result.processed === 0)) {
         toast.success(result.message || 'Nothing pending to analyze')
-        setJob((j) => ({
-          ...j,
-          status: 'completed',
-          processedRecords: result.processed ?? 0,
-          totalRecords: result.total ?? 0,
-        }))
+        trackAnalysisStart(result, summary)
         return
       }
-      setAnalysisJobId(result.jobId)
-      setJob({
-        jobId: result.jobId,
-        status: result.status || 'running',
-        processedRecords: result.processed || 0,
-        totalRecords: result.total || 0,
-        pendingRecords: result.total || 0,
-      })
-      toast.success(result.message || 'Analysis started — progress updates below')
+
+      trackAnalysisStart(result, summary)
+      toast.success(result.message || 'Analysis started — you can leave this page')
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -124,12 +108,34 @@ export default function ImportDataset() {
     }
   }
 
-  const analysisRunning = job?.status === 'running' || startingAnalysis
-  const analysisDone = analysisJobId && (job?.status === 'completed' || job?.status === 'failed')
+  const analysisDone =
+    analysisJobId && job?.type === 'analyze-batch' && (job?.status === 'completed' || job?.status === 'failed')
+  const busy = analysisRunning || startingAnalysis
 
   return (
     <div className="space-y-6">
       <PageHeader description="Upload almost any feedback CSV — columns are auto-detected (reviews, comments, chats, and more)." />
+
+      <Card>
+        <CardHeader title="Your dataset" description="Counts stay available after you leave this page." />
+        <dl className="grid gap-3 sm:grid-cols-2 text-sm">
+          <Stat label="Analyzed (real data)" value={analyzedCount} />
+          <Stat label="Pending analysis" value={pendingAnalysis} />
+        </dl>
+        {analyzedCount > 0 ? (
+          <p className="mt-3 text-xs text-slate-600">
+            Results are on{' '}
+            <Link className="font-semibold text-brand-700 underline" to="/">
+              Overview
+            </Link>
+            ,{' '}
+            <Link className="font-semibold text-brand-700 underline" to="/feedback">
+              Feedback
+            </Link>
+            , Sentiment, and Topics — not only on this Import screen.
+          </p>
+        ) : null}
+      </Card>
 
       <div
         onDragOver={(e) => e.preventDefault()}
@@ -182,19 +188,23 @@ export default function ImportDataset() {
         </Card>
       ) : null}
 
-      {summary ? (
+      {summary || pendingAnalysis > 0 || job ? (
         <Card>
-          <CardHeader title="Import summary" />
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-            <Stat label="Imported" value={summary.inserted} />
-            <Stat label="Duplicates" value={summary.duplicates} />
-            <Stat label="Invalid / skipped" value={summary.skipped} />
-            <Stat label="Pending analysis" value={summary.pendingAnalysis} />
-          </dl>
-          <p className="mt-2 font-mono text-xs text-slate-500">Import job: {summary.jobId}</p>
-          {summary.inserted === 0 && summary.duplicates > 0 ? (
+          <CardHeader title="Import & analysis" />
+          {summary ? (
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+              <Stat label="Imported" value={summary.inserted} />
+              <Stat label="Duplicates" value={summary.duplicates} />
+              <Stat label="Invalid / skipped" value={summary.skipped} />
+              <Stat label="Pending (this upload)" value={summary.pendingAnalysis} />
+            </dl>
+          ) : null}
+          {summary?.jobId ? (
+            <p className="mt-2 font-mono text-xs text-slate-500">Import job: {summary.jobId}</p>
+          ) : null}
+          {summary?.inserted === 0 && summary?.duplicates > 0 ? (
             <p className="mt-2 text-xs text-amber-700">
-              These rows are already in your account. Click Start analysis to process any that are still pending, or upload a new CSV.
+              These rows are already in your account. Use Start analysis for any still pending, or upload a new CSV.
             </p>
           ) : null}
           {job ? (
@@ -208,20 +218,41 @@ export default function ImportDataset() {
               {job.failedRecords ? ` · ${job.failedRecords} failed` : ''}
             </p>
           ) : null}
-          <Button className="mt-4" onClick={startAnalysis} disabled={analysisRunning || analysisDone}>
+          <Button
+            className="mt-4"
+            onClick={startAnalysis}
+            disabled={busy || (pendingAnalysis === 0 && job?.status !== 'failed')}
+          >
             {startingAnalysis
               ? 'Starting…'
-              : job?.status === 'running'
-                ? `Analyzing… ${job.processedRecords ?? 0}/${job.totalRecords ?? '?'}`
-                : analysisDone
-                  ? job?.status === 'failed'
-                    ? 'Analysis failed'
-                    : 'Analysis complete'
-                  : 'Start analysis batch'}
+              : analysisRunning
+                ? `Analyzing… ${job?.processedRecords ?? 0}/${job?.totalRecords ?? '?'}`
+                : job?.status === 'failed'
+                  ? 'Analysis failed — retry'
+                  : pendingAnalysis > 0 && analysisDone
+                    ? `Continue analysis (${pendingAnalysis} pending)`
+                    : pendingAnalysis > 0
+                      ? `Start analysis (${pendingAnalysis} pending)`
+                      : analysisDone
+                        ? 'Analysis complete'
+                        : 'Start analysis batch'}
           </Button>
-          {job?.status === 'running' ? (
+          {analysisRunning ? (
             <p className="mt-2 text-xs text-slate-500">
-              Gemini runs in the background — keep this tab open; progress updates every few seconds.
+              Safe to open Overview or Feedback — progress keeps running and a banner stays at the top.
+            </p>
+          ) : null}
+          {analysisDone && job?.status === 'completed' ? (
+            <p className="mt-2 text-xs text-slate-600">
+              Done. Open{' '}
+              <Link className="font-semibold text-brand-700 underline" to="/">
+                Overview
+              </Link>{' '}
+              to see charts, or{' '}
+              <Link className="font-semibold text-brand-700 underline" to="/feedback">
+                Feedback
+              </Link>{' '}
+              for individual rows.
             </p>
           ) : null}
         </Card>

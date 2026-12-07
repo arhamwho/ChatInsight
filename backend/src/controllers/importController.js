@@ -1,6 +1,10 @@
 const fs = require('fs')
-const { importCsvFromFile, getJobStatus } = require('../services/importService')
-const { startAnalysisForImport } = require('../services/jobProcessor')
+const {
+  importCsvFromFile,
+  getJobStatus,
+  listRecentJobs,
+} = require('../services/importService')
+const { startAnalysisForImport, processBatchAnalysis } = require('../services/jobProcessor')
 const AppError = require('../utils/AppError')
 
 async function uploadCsv(req, res) {
@@ -22,9 +26,30 @@ async function jobStatus(req, res) {
   res.json(job)
 }
 
+async function recentJobs(req, res) {
+  const data = await listRecentJobs(req.user._id, { limit: 15 })
+  res.json(data)
+}
+
 async function startImportAnalysis(req, res) {
   const result = await startAnalysisForImport(req.params.jobId, req.user._id)
   res.json(result)
 }
 
-module.exports = { uploadCsv, jobStatus, startImportAnalysis }
+async function startPendingAnalysis(req, res) {
+  const limit = Math.min(parseInt(req.body?.limit, 10) || 500, 500)
+  const result = await processBatchAnalysis({
+    limit,
+    ownerId: req.user._id,
+    wait: false,
+  })
+  res.json(result)
+}
+
+module.exports = {
+  uploadCsv,
+  jobStatus,
+  recentJobs,
+  startImportAnalysis,
+  startPendingAnalysis,
+}
