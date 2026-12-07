@@ -20,6 +20,7 @@ export default function ImportDataset() {
   const [uploading, setUploading] = useState(false)
   const [summary, setSummary] = useState(null)
   const [job, setJob] = useState(null)
+  const [analysisJobId, setAnalysisJobId] = useState(null)
   const [startingAnalysis, setStartingAnalysis] = useState(false)
 
   const parseFile = useCallback((f) => {
@@ -52,10 +53,20 @@ export default function ImportDataset() {
     if (!file) return
     setUploading(true)
     setSummary(null)
+    setJob(null)
+    setAnalysisJobId(null)
     try {
       const result = await importApi.uploadCsv(file)
       setSummary(result)
-      toast.success(`Imported ${result.inserted || 0} rows`)
+      if (result.inserted > 0) {
+        toast.success(`Imported ${result.inserted} rows`)
+      } else if (result.duplicates > 0) {
+        toast.success(
+          `No new rows — ${result.duplicates} already in your account. You can still run analysis on pending items.`,
+        )
+      } else {
+        toast.success('Import finished')
+      }
       pollJob(result.jobId)
     } catch (err) {
       toast.error(err.message || 'Upload failed — try a smaller CSV or retry after Render wakes up')
@@ -65,33 +76,56 @@ export default function ImportDataset() {
   }
 
   async function pollJob(jobId) {
+    if (!jobId) return
     try {
       const status = await importApi.jobStatus(jobId)
       setJob(status)
+      return status
     } catch {
-      /* ignore */
+      return null
     }
   }
 
   useEffect(() => {
-    if (!summary?.jobId) return
-    const id = setInterval(() => pollJob(summary.jobId), 3000)
+    const idToPoll = analysisJobId || summary?.jobId
+    if (!idToPoll) return
+    const id = setInterval(() => pollJob(idToPoll), 2500)
     return () => clearInterval(id)
-  }, [summary?.jobId])
+  }, [summary?.jobId, analysisJobId])
 
   async function startAnalysis() {
     if (!summary?.jobId) return
     setStartingAnalysis(true)
     try {
       const result = await importApi.startAnalysis(summary.jobId)
-      toast.success('Analysis batch started')
-      setJob((j) => ({ ...j, ...result }))
+      if (!result.jobId && (result.total === 0 || result.processed === 0)) {
+        toast.success(result.message || 'Nothing pending to analyze')
+        setJob((j) => ({
+          ...j,
+          status: 'completed',
+          processedRecords: result.processed ?? 0,
+          totalRecords: result.total ?? 0,
+        }))
+        return
+      }
+      setAnalysisJobId(result.jobId)
+      setJob({
+        jobId: result.jobId,
+        status: result.status || 'running',
+        processedRecords: result.processed || 0,
+        totalRecords: result.total || 0,
+        pendingRecords: result.total || 0,
+      })
+      toast.success(result.message || 'Analysis started — progress updates below')
     } catch (err) {
       toast.error(err.message)
     } finally {
       setStartingAnalysis(false)
     }
   }
+
+  const analysisRunning = job?.status === 'running' || startingAnalysis
+  const analysisDone = analysisJobId && (job?.status === 'completed' || job?.status === 'failed')
 
   return (
     <div className="space-y-6">
@@ -157,16 +191,39 @@ export default function ImportDataset() {
             <Stat label="Invalid / skipped" value={summary.skipped} />
             <Stat label="Pending analysis" value={summary.pendingAnalysis} />
           </dl>
-          <p className="mt-2 font-mono text-xs text-slate-500">Job ID: {summary.jobId}</p>
+          <p className="mt-2 font-mono text-xs text-slate-500">Import job: {summary.jobId}</p>
+          {summary.inserted === 0 && summary.duplicates > 0 ? (
+            <p className="mt-2 text-xs text-amber-700">
+              These rows are already in your account. Click Start analysis to process any that are still pending, or upload a new CSV.
+            </p>
+          ) : null}
           {job ? (
             <p className="mt-1 text-xs text-slate-500">
               Status: <span className="font-semibold capitalize">{job.status}</span>
-              {job.processedRecords != null ? ` · processed ${job.processedRecords}` : ''}
+              {job.totalRecords != null
+                ? ` · ${job.processedRecords ?? 0}/${job.totalRecords} processed`
+                : job.processedRecords != null
+                  ? ` · processed ${job.processedRecords}`
+                  : ''}
+              {job.failedRecords ? ` · ${job.failedRecords} failed` : ''}
             </p>
           ) : null}
-          <Button className="mt-4" onClick={startAnalysis} disabled={startingAnalysis}>
-            {startingAnalysis ? 'Starting…' : 'Start analysis batch'}
+          <Button className="mt-4" onClick={startAnalysis} disabled={analysisRunning || analysisDone}>
+            {startingAnalysis
+              ? 'Starting…'
+              : job?.status === 'running'
+                ? `Analyzing… ${job.processedRecords ?? 0}/${job.totalRecords ?? '?'}`
+                : analysisDone
+                  ? job?.status === 'failed'
+                    ? 'Analysis failed'
+                    : 'Analysis complete'
+                  : 'Start analysis batch'}
           </Button>
+          {job?.status === 'running' ? (
+            <p className="mt-2 text-xs text-slate-500">
+              Gemini runs in the background — keep this tab open; progress updates every few seconds.
+            </p>
+          ) : null}
         </Card>
       ) : null}
 
